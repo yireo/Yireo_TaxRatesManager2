@@ -44,11 +44,79 @@ class ConfigTest extends TestCase
         $this->assertSame('https://example.com/feed.csv', $config->getFeedUrl());
     }
 
-    private function createConfig(array $values): Config
+    /**
+     * @dataProvider fixAutomaticallyProvider
+     */
+    #[DataProvider('fixAutomaticallyProvider')]
+    public function testFixAutomaticallyDependsOnCli(bool $isCli, string $backend, string $cron, bool $expected)
+    {
+        $config = $this->createConfig([
+            'taxratesmanager/settings/fix_automatically_in_backend' => $backend,
+            'taxratesmanager/settings/fix_automatically_in_cron' => $cron,
+        ], $isCli);
+
+        $this->assertSame($expected, $config->fixAutomatically());
+    }
+
+    public static function fixAutomaticallyProvider(): array
+    {
+        return [
+            [false, '1', '0', true],
+            [false, '0', '1', false],
+            [true, '1', '0', false],
+            [true, '0', '1', true],
+        ];
+    }
+
+    /**
+     * @dataProvider allowCacheProvider
+     */
+    #[DataProvider('allowCacheProvider')]
+    public function testAllowCacheIsDisabledInCli(bool $isCli, string $cache, bool $expected)
+    {
+        $config = $this->createConfig(['taxratesmanager/settings/cache' => $cache], $isCli);
+        $this->assertSame($expected, $config->allowCache());
+    }
+
+    public static function allowCacheProvider(): array
+    {
+        return [
+            [false, '1', true],
+            [false, '0', false],
+            [true, '1', false],
+        ];
+    }
+
+    public function testSendEmail()
+    {
+        $this->assertTrue($this->createConfig(['taxratesmanager/settings/send_email' => '1'])->sendEmail());
+        $this->assertFalse($this->createConfig(['taxratesmanager/settings/send_email' => '0'])->sendEmail());
+    }
+
+    public function testEmailFallsBackToGeneralContact()
+    {
+        $values = ['trans_email/ident_general/email' => 'general@example.com'];
+        $this->assertSame('general@example.com', $this->createConfig($values)->email());
+
+        $values['taxratesmanager/settings/email'] = 'tax@example.com';
+        $this->assertSame('tax@example.com', $this->createConfig($values)->email());
+    }
+
+    public function testUpdateNameFromExistingItems()
+    {
+        $config = $this->createConfig(['taxratesmanager/settings/update_name' => '1']);
+        $this->assertTrue($config->updateNameFromExistingItems());
+        $this->assertFalse($this->createConfig([])->updateNameFromExistingItems());
+    }
+
+    private function createConfig(array $values, bool $isCli = false): Config
     {
         $scopeConfig = $this->createStub(ScopeConfigInterface::class);
         $scopeConfig->method('getValue')->willReturnCallback(fn (string $path) => $values[$path] ?? null);
 
-        return new Config($scopeConfig, $this->createStub(CommandLine::class));
+        $commandLine = $this->createStub(CommandLine::class);
+        $commandLine->method('isCli')->willReturn($isCli);
+
+        return new Config($scopeConfig, $commandLine);
     }
 }
