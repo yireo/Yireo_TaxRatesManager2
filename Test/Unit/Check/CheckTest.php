@@ -35,10 +35,16 @@ class CheckTest extends TestCase
      */
     private $actions = [];
 
+    /**
+     * @var Rate[]
+     */
+    private $savedRates = [];
+
     protected function setUp(): void
     {
         $this->messages = ['info' => [], 'success' => [], 'warning' => [], 'error' => []];
         $this->actions = [];
+        $this->savedRates = [];
     }
 
     public function testWarnsAboutMissingOnlineRatesOnly()
@@ -113,6 +119,128 @@ class CheckTest extends TestCase
         $this->assertSame(['country' => 'BE', 'percentage' => 21.0], $this->actions['warning'][0]['params']);
     }
 
+    public function testSuggestsClosestOnlineRateForLowStoredRate()
+    {
+        $storedRate = new Rate(42, 'NL', 'NL', '*', 3.0);
+        $onlineRates = [$this->createRate('NL', 21.0), $this->createRate('NL', 9.0)];
+        $check = $this->createCheck([$storedRate], $onlineRates, true);
+
+        $this->assertFalse($check->checkStoredRate($storedRate, $onlineRates));
+        $this->assertSame(
+            ['Existing rate "NL" (3%) seems incorrect. Perhaps it should be 9%?'],
+            $this->messages['warning']
+        );
+    }
+
+    public function testFixesLowStoredRateToClosestOnlineRate()
+    {
+        $storedRate = new Rate(42, 'NL', 'NL', '*', 3.0);
+        $onlineRates = [$this->createRate('NL', 21.0), $this->createRate('NL', 9.0)];
+        $check = $this->createCheck([$storedRate], $onlineRates, true);
+        $check->setFixAutomatically(true);
+
+        $this->assertTrue($check->checkStoredRate($storedRate, $onlineRates));
+        $this->assertSame([$storedRate], $this->savedRates);
+        $this->assertSame(9.0, $storedRate->getPercentage());
+    }
+
+    public function testSuggestsClosestOnlineRateForHighStoredRate()
+    {
+        $storedRate = new Rate(42, 'NL', 'NL', '*', 20.0);
+        $onlineRates = [$this->createRate('NL', 9.0), $this->createRate('NL', 21.0)];
+        $check = $this->createCheck([$storedRate], $onlineRates, true);
+
+        $check->checkStoredRate($storedRate, $onlineRates);
+        $this->assertSame(
+            ['Existing rate "NL" (20%) seems incorrect. Perhaps it should be 21%?'],
+            $this->messages['warning']
+        );
+    }
+
+    public function testIgnoresOnlineRatesOfOtherCountriesForSuggestion()
+    {
+        $storedRate = new Rate(42, 'NL', 'NL', '*', 20.0);
+        $onlineRates = [$this->createRate('BE', 21.0)];
+        $check = $this->createCheck([$storedRate], $onlineRates, true);
+
+        $this->assertFalse($check->checkStoredRate($storedRate, $onlineRates));
+        $this->assertSame(
+            ['Existing rate "NL" (20%) seems incorrect. Perhaps it should be removed or empty?'],
+            $this->messages['warning']
+        );
+        $this->assertSame([], $this->savedRates);
+    }
+
+    public function testStoredRateOutsideEuIsNotChecked()
+    {
+        $storedRate = new Rate(42, 'US', 'US', '*', 20.0);
+        $check = $this->createCheck([$storedRate], [$this->createRate('US', 21.0)]);
+
+        $this->assertTrue($check->checkStoredRate($storedRate, [$this->createRate('US', 21.0)]));
+        $this->assertSame([], $this->messages['warning']);
+    }
+
+    public function testMatchingStoredRateIsAccepted()
+    {
+        $storedRate = new Rate(42, 'NL', 'NL', '*', 9.0);
+        $onlineRates = [$this->createRate('NL', 21.0), $this->createRate('NL', 9.0)];
+        $check = $this->createCheck([$storedRate], $onlineRates, true);
+
+        $this->assertTrue($check->checkStoredRate($storedRate, $onlineRates));
+        $this->assertSame([], $this->messages['warning']);
+    }
+
+    public function testConfigFixAutomaticallyCorrectsStoredRate()
+    {
+        $storedRate = new Rate(42, 'NL', 'NL', '*', 20.0);
+        $check = $this->createCheck([$storedRate], [$this->createRate('NL', 21.0)], true, true);
+        $check->execute();
+
+        $this->assertSame(21.0, $storedRate->getPercentage());
+        $this->assertContains($storedRate, $this->savedRates);
+        $this->assertContains('Automatically corrected existing rate to 21%: NL', $this->messages['success']);
+        $this->assertSame([], $this->messages['warning']);
+    }
+
+    public function testFixAutomaticallySavesNewOnlineRate()
+    {
+        $newRate = $this->createRate('BE', 21.0);
+        $check = $this->createCheck([$this->createRate('NL', 21.0)], [$this->createRate('NL', 21.0), $newRate], true);
+        $check->setFixAutomatically(true);
+        $check->execute();
+
+        $this->assertSame([$newRate], $this->savedRates);
+        $this->assertContains('Automatically saved a new rate 21: BE', $this->messages['success']);
+    }
+
+    public function testOnlineRateWithoutPercentageIsIgnored()
+    {
+        $onlineRates = [$this->createRate('NL', 21.0), $this->createRate('BE', 0.0)];
+        $check = $this->createCheck([$this->createRate('NL', 21.0)], $onlineRates, true);
+        $check->execute();
+
+        $this->assertSame([], $this->messages['warning']);
+    }
+
+    public function testOnlineRateWithSameCodeAsStoredRateIsNotReportedAsNew()
+    {
+        $storedRate = new Rate(1, 'NL (reduced)', 'NL', '*', 9.0);
+        $onlineRate = new Rate(0, 'NL (reduced)', 'BE', '*', 6.0);
+        $check = $this->createCheck([$storedRate], [$onlineRate]);
+        $check->execute();
+
+        $this->assertSame([], $this->messages['warning']);
+    }
+
+    public function testHighVerbosityLogsComparisons()
+    {
+        $check = $this->createCheck([$this->createRate('NL', 21.0)], [$this->createRate('NL', 21.0)], true);
+        $check->setVerbosity(2);
+        $check->execute();
+
+        $this->assertContains('Comparing NL rate 21% with 21%', $this->messages['info']);
+    }
+
     private function createRate(string $countryId, float $percentage): Rate
     {
         return new Rate(1, $countryId, $countryId, '*', $percentage);
@@ -122,9 +250,15 @@ class CheckTest extends TestCase
      * @param Rate[] $storedRates
      * @param Rate[] $onlineRates
      * @param bool $isCountryInEu
+     * @param bool $fixAutomatically
      * @return Check
      */
-    private function createCheck(array $storedRates, array $onlineRates, bool $isCountryInEu = false): Check
+    private function createCheck(
+        array $storedRates,
+        array $onlineRates,
+        bool $isCountryInEu = false,
+        bool $fixAutomatically = false
+    ): Check
     {
         $logger = $this->createMock(LoggerInterface::class);
         foreach (array_keys($this->messages) as $type) {
@@ -136,6 +270,9 @@ class CheckTest extends TestCase
 
         $storedRatesProvider = $this->createStub(StoredRates::class);
         $storedRatesProvider->method('getRates')->willReturn($storedRates);
+        $storedRatesProvider->method('saveRate')->willReturnCallback(function (Rate $rate) {
+            $this->savedRates[] = $rate;
+        });
 
         $onlineRatesProvider = $this->createStub(OnlineRates::class);
         $onlineRatesProvider->method('getRates')->willReturn($onlineRates);
@@ -144,7 +281,7 @@ class CheckTest extends TestCase
         $vatModel->method('isCountryInEU')->willReturn($isCountryInEu);
 
         $config = $this->createStub(Config::class);
-        $config->method('fixAutomatically')->willReturn(false);
+        $config->method('fixAutomatically')->willReturn($fixAutomatically);
 
         $url = $this->createStub(UrlInterface::class);
         $url->method('getUrl')->willReturn('https://example.com/');

@@ -203,17 +203,19 @@ class Check
             return true;
         }
 
-        $suggestRate = 0;
+        $suggestRate = null;
         foreach ($onlineRates as $onlineRate) {
             if ($onlineRate->getCountryId() !== $storedRate->getCountryId()) {
                 continue;
             }
 
-            $suggestRate = $this->comparer->getSmallestDifference(
-                $storedRate->getPercentage(),
-                $onlineRate->getPercentage(),
-                $suggestRate
-            );
+            $suggestRate = $suggestRate === null
+                ? $onlineRate->getPercentage()
+                : $this->comparer->getSmallestDifference(
+                    $storedRate->getPercentage(),
+                    $onlineRate->getPercentage(),
+                    $suggestRate
+                );
 
             if ($this->verbosity >= 2) {
                 $msg = sprintf(
