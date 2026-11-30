@@ -2,6 +2,7 @@
 
 namespace Yireo\TaxRatesManager2\Config\Backend;
 
+use Magento\Cron\Model\Schedule;
 use Magento\Cron\Model\ScheduleFactory;
 use Magento\Framework\App\Cache\TypeListInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -15,6 +16,8 @@ use Magento\Framework\Registry;
 
 class CronSchedule extends Value
 {
+    private const LIMITS = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+
     public function __construct(
         Context $context,
         Registry $registry,
@@ -45,13 +48,33 @@ class CronSchedule extends Value
         try {
             $schedule = $this->scheduleFactory->create();
             $schedule->setCronExpr($value);
-            foreach (array_slice($schedule->getCronExprArr(), 0, 5) as $part) {
+            foreach (array_slice($schedule->getCronExprArr(), 0, 5) as $index => $part) {
                 $schedule->matchCronExpression($part, 0);
+                $this->validateRange($schedule, (string)$part, ...self::LIMITS[$index]);
             }
         } catch (CronException $exception) {
             throw new ValidatorException(
                 __('Invalid cron schedule "%1": %2', $value, $exception->getMessage())
             );
+        }
+    }
+
+    private function validateRange(Schedule $schedule, string $part, int $min, int $max): void
+    {
+        foreach (explode(',', $part) as $element) {
+            $range = explode('/', $element)[0];
+            if ($range === '*') {
+                continue;
+            }
+
+            foreach (explode('-', $range) as $token) {
+                $number = $schedule->getNumeric($token);
+                if ($number === false || (int)$number < $min || (int)$number > $max) {
+                    throw new CronException(
+                        __('Value "%1" is out of range, expecting %2-%3', $token, $min, $max)
+                    );
+                }
+            }
         }
     }
 }
