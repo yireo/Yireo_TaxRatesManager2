@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use Magento\Framework\App\Cache;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Serialize\Serializer\Json;
 use Yireo\TaxRatesManager2\Config\Config;
 use Yireo\TaxRatesManager2\Provider\OnlineRates;
 use Yireo\TaxRatesManager2\Test\Integration\TestCase;
@@ -70,7 +71,8 @@ class OnlineRatesTest extends TestCase
         $this->createOnlineRates([new Response(200, [], $csv)], null, $this->createConfig())->getRates();
 
         $cache = $this->getObjectManager()->get(Cache::class);
-        $data = json_decode((string)$cache->load($this->getCacheId()), true);
+        $json = $this->getObjectManager()->get(Json::class);
+        $data = $json->unserialize((string)$cache->load($this->getCacheId()));
         $this->assertSame('Netherlands (standard)', $data[0]['code']);
         $this->assertSame('21.0000', $data[0]['rate']);
     }
@@ -78,8 +80,9 @@ class OnlineRatesTest extends TestCase
     public function testCachedRatesAreUsedWithoutFetching()
     {
         $cache = $this->getObjectManager()->get(Cache::class);
+        $json = $this->getObjectManager()->get(Json::class);
         $cache->save(
-            json_encode([['code' => 'Cached NL', 'country' => 'NL', 'zip' => '*', 'rate' => '21.0000']]),
+            $json->serialize([['code' => 'Cached NL', 'country' => 'NL', 'zip' => '*', 'rate' => '21.0000']]),
             $this->getCacheId()
         );
 

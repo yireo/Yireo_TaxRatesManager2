@@ -6,6 +6,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use Magento\Framework\Serialize\Serializer\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Yireo\TaxRatesManager2\Model\System\Config\Source\Feed;
 use Yireo\TaxRatesManager2\Test\Integration\TestCase;
@@ -14,7 +15,8 @@ class FeedTest extends TestCase
 {
     public function testValidFeedsAreReturnedAsOptions()
     {
-        $body = json_encode(['feeds' => ['tax_rates_eu.csv', 'tax_rates_nl.csv', '../evil.csv', 42, 'feed.json']]);
+        $feeds = ['tax_rates_eu.csv', 'tax_rates_nl.csv', '../evil.csv', 42, 'feed.json'];
+        $body = $this->getObjectManager()->get(Json::class)->serialize(['feeds' => $feeds]);
         $options = $this->createFeed(new Response(200, [], $body))->toOptionArray();
 
         $this->assertSame([
