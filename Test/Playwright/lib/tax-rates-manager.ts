@@ -180,6 +180,24 @@ export async function getCleanUrl(page: Page): Promise<string> {
     return cleanUrl;
 }
 
+/**
+ * Click the admin save button once its button widget and the form widget it targets are initialized,
+ * because a click before that is silently ignored
+ */
+async function clickSaveButton(page: Page) {
+    await page.waitForFunction(() => {
+        const requireJs = (window as any).require;
+        if (typeof requireJs !== 'function' || !requireJs.defined('jquery')) {
+            return false;
+        }
+
+        const $ = requireJs('jquery');
+        const button = $('#save').data('ui-button');
+        return !!button && !!$(button.options.target).data('mage-form');
+    });
+    await page.locator('#save').click();
+}
+
 export function warningWithText(page: Page, text: string): Locator {
     return warnings(page).filter({hasText: text});
 }
@@ -202,7 +220,7 @@ export async function createTaxRate(page: Page, code: string, countryId: string,
     await page.locator('#rate').fill(String(rate));
     await Promise.all([
         page.waitForURL(url => !url.pathname.includes('/tax/rate/add')),
-        page.locator('#save').click(),
+        clickSaveButton(page),
     ]);
     await expect(errors(page), 'Tax rate save errors').toHaveCount(0);
 }
@@ -283,7 +301,7 @@ export async function openConfigSection(page: Page) {
 export async function saveConfig(page: Page) {
     await Promise.all([
         page.waitForResponse(response => response.url().includes('/system_config/save')),
-        page.locator('#save').click(),
+        clickSaveButton(page),
     ]);
     await page.waitForLoadState('load');
 }
