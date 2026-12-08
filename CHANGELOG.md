@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 08 December 2026
+### Fixed
+- Cron schedules with out-of-range values (e.g. "99 * * * *") were accepted, so the scheduled check silently never ran; they are now rejected on save
+- Stored tax rates closer to 0% than to any online rate of their country got no fix suggestion; the closest online rate of the same country is now suggested
+
 ## [2.0.0] - 25 November 2026
 ### Changed
 - BREAKING: Module permissions are now nested under Stores > Taxes (Magento_Tax::manage_tax) and cleaning all rates needs a new separate permission; admin roles must be re-granted the module permissions
