@@ -97,8 +97,8 @@
         }
     ],
     "tests": {
-        "unit": 19,
-        "integration": 33,
+        "unit": 40,
+        "integration": 62,
         "functional": 0
     },
     "phpcs_severity": "10",
