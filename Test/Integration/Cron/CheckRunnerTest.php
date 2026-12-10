@@ -17,6 +17,7 @@ class CheckRunnerTest extends TestCase
 
     /**
      * @magentoConfigFixture taxratesmanager/settings/send_email 1
+     * @magentoConfigFixture current_store taxratesmanager/settings/send_email 1
      */
     public function testNoMailIsSentWithoutOutput()
     {
@@ -26,6 +27,7 @@ class CheckRunnerTest extends TestCase
 
     /**
      * @magentoConfigFixture taxratesmanager/settings/send_email 0
+     * @magentoConfigFixture current_store taxratesmanager/settings/send_email 0
      */
     public function testNoMailIsSentWhenDisabled()
     {
@@ -35,7 +37,9 @@ class CheckRunnerTest extends TestCase
 
     /**
      * @magentoConfigFixture taxratesmanager/settings/send_email 1
+     * @magentoConfigFixture current_store taxratesmanager/settings/send_email 1
      * @magentoConfigFixture taxratesmanager/settings/email tax@example.com
+     * @magentoConfigFixture current_store taxratesmanager/settings/email tax@example.com
      */
     public function testMailWithOutputIsSentToConfiguredEmail()
     {

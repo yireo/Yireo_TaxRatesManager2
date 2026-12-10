@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Yireo\TaxRatesManager2\Cron;
 
 use Exception;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\Store;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Exception\InputException;
@@ -128,12 +129,12 @@ class CheckRunner
      */
     private function sendMail(string $contents)
     {
-        $name = $this->scopeConfig->getValue('trans_email/ident_support/name');
+        $name = $this->scopeConfig->getValue('trans_email/ident_support/name', ScopeInterface::SCOPE_STORE);
         $email = $this->config->email();
 
         $templateParams = [];
         $templateParams['output'] = $contents;
-        $templateParams['store_name'] = $this->scopeConfig->getValue('general/store_information/name');
+        $templateParams['store_name'] = $this->scopeConfig->getValue('general/store_information/name', ScopeInterface::SCOPE_STORE);
 
         $transport = $this->transportBuilder
             ->setTemplateIdentifier('yireo_taxratesmanager_check')

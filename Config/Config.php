@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Yireo\TaxRatesManager2\Config;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Store\Model\ScopeInterface;
 use Yireo\TaxRatesManager2\Util\CommandLine;
 
 /**
@@ -131,6 +132,6 @@ class Config
 
         $prefix = preg_replace('/\/$/', '', $prefix);
 
-        return $this->scopeConfig->getValue($prefix . '/' . $path);
+        return $this->scopeConfig->getValue($prefix . '/' . $path, ScopeInterface::SCOPE_STORE);
     }
 }

@@ -137,6 +137,7 @@ class OnlineRatesTest extends TestCase
 
     /**
      * @magentoConfigFixture taxratesmanager/settings/alternative_feed_source http://8.8.8.8/feed.csv
+     * @magentoConfigFixture current_store taxratesmanager/settings/alternative_feed_source http://8.8.8.8/feed.csv
      */
     public function testInsecureAlternativeFeedIsRejectedBeforeFetching()
     {

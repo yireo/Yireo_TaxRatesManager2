@@ -45,6 +45,7 @@ class StoredRatesTest extends TestCase
     /**
      * @magentoDbIsolation enabled
      * @magentoConfigFixture taxratesmanager/settings/update_name 0
+     * @magentoConfigFixture current_store taxratesmanager/settings/update_name 0
      */
     public function testSaveRateKeepsExistingCodeByDefault()
     {
@@ -61,6 +62,7 @@ class StoredRatesTest extends TestCase
     /**
      * @magentoDbIsolation enabled
      * @magentoConfigFixture taxratesmanager/settings/update_name 1
+     * @magentoConfigFixture current_store taxratesmanager/settings/update_name 1
      */
     public function testSaveRateUpdatesCodeWhenConfigured()
     {
