@@ -17,7 +17,6 @@ use Magento\Framework\App\ObjectManager;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @magentoConfigFixture taxratesmanager/settings/fix_automatically_in_backend 0
  * @magentoConfigFixture taxratesmanager/settings/fix_automatically_in_cron 0
  * @magentoConfigFixture taxratesmanager/settings/send_email 0
  * @magentoConfigFixture taxratesmanager/settings/email info@example.org

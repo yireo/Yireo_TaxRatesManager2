@@ -113,6 +113,16 @@ class Check
      */
     public function execute(): bool
     {
+        return $this->run(true);
+    }
+
+    public function executeReadOnly(): bool
+    {
+        return $this->run(false);
+    }
+
+    private function run(bool $allowWrites): bool
+    {
         $storedRates = $this->storedRatesProvider->getRates();
         if (empty($storedRates)) {
             $this->logger->warning('No stored rates found');
@@ -147,7 +157,7 @@ class Check
             }
         }
 
-        $this->checkMatches($storedRates, $onlineRates);
+        $this->checkMatches($storedRates, $onlineRates, $allowWrites);
 
         return true;
     }
@@ -178,14 +188,18 @@ class Check
      * @throws InputException
      * @throws NoSuchEntityException
      */
-    private function checkMatches(array $storedRates, array $onlineRates)
+    private function checkMatches(array $storedRates, array $onlineRates, bool $allowWrites)
     {
         foreach ($storedRates as $storedRate) {
-            $this->checkStoredRate($storedRate, $onlineRates);
+            if ($allowWrites) {
+                $this->checkStoredRate($storedRate, $onlineRates);
+            } else {
+                $this->compareStoredRate($storedRate, $onlineRates, false);
+            }
         }
 
         foreach ($onlineRates as $onlineRate) {
-            $this->checkOnlineRate($onlineRate, $storedRates);
+            $this->checkOnlineRate($onlineRate, $storedRates, $allowWrites);
         }
     }
 
@@ -197,6 +211,11 @@ class Check
      * @throws NoSuchEntityException
      */
     public function checkStoredRate(Rate $storedRate, array $onlineRates): bool
+    {
+        return $this->compareStoredRate($storedRate, $onlineRates, true);
+    }
+
+    private function compareStoredRate(Rate $storedRate, array $onlineRates, bool $allowWrites): bool
     {
         // @todo: If US rates are supported as well, this needs to be refactored
         if (!$this->isCountryInEu($storedRate->getCountryId())) {
@@ -241,7 +260,7 @@ class Check
             $storedRate->getPercentage()
         );
 
-        if ($suggestRate > 0 && ($this->fixAutomatically || $this->config->fixAutomatically())) {
+        if ($suggestRate > 0 && $allowWrites && ($this->fixAutomatically || $this->config->fixAutomatically())) {
             $storedRate->setPercentage($suggestRate);
             $this->storedRatesProvider->saveRate($storedRate);
             $msg = sprintf(
@@ -276,7 +295,7 @@ class Check
      * @throws InputException
      * @throws NoSuchEntityException
      */
-    private function checkOnlineRate(Rate $onlineRate, array $storedRates): bool
+    private function checkOnlineRate(Rate $onlineRate, array $storedRates, bool $allowWrites): bool
     {
         if (!$onlineRate->getPercentage() > 0) {
             return false;
@@ -322,7 +341,7 @@ class Check
             ],
         ]);
 
-        if ($this->fixAutomatically || $this->config->fixAutomatically()) {
+        if ($allowWrites && ($this->fixAutomatically || $this->config->fixAutomatically())) {
             $this->storedRatesProvider->saveRate($onlineRate);
             $msg = sprintf(
                 'Automatically saved a new rate %s: %s',

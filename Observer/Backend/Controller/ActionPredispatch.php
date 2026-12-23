@@ -66,7 +66,7 @@ class ActionPredispatch implements ObserverInterface
         }
 
         try {
-            $this->check->execute();
+            $this->check->executeReadOnly();
         } catch (Throwable $exception) {
             $this->logger->error('Yireo_TaxRatesManager2: ' . $exception->getMessage(), ['exception' => $exception]);
             $this->messageManager->addErrorMessage(__('Unable to check the tax rates. See the logs for details.'));

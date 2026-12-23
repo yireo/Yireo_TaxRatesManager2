@@ -51,11 +51,6 @@
             "description": ""
         },
         {
-            "path": "taxratesmanager/settings/fix_automatically_in_backend",
-            "label": "Settings > Fix Automatically via Backend",
-            "description": ""
-        },
-        {
             "path": "taxratesmanager/settings/fix_automatically_in_cron",
             "label": "Settings > Fix Automatically via Cron",
             "description": ""

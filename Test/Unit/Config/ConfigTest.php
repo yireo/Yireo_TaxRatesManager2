@@ -61,8 +61,9 @@ class ConfigTest extends TestCase
     public static function fixAutomaticallyProvider(): array
     {
         return [
-            [false, '1', '0', true],
+            [false, '1', '0', false],
             [false, '0', '1', false],
+            [false, '1', '1', false],
             [true, '1', '0', false],
             [true, '0', '1', true],
         ];

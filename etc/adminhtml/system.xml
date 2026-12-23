@@ -24,11 +24,6 @@
                     <label>Funding</label>
                     <frontend_model>Yireo\TaxRatesManager2\Config\Frontend\Funding</frontend_model>
                 </field>
-                <field id="fix_automatically_in_backend" showInDefault="1" showInStore="0" showInWebsite="0" sortOrder="1" translate="label" type="select">
-                    <label>Fix Automatically via Backend</label>
-                    <comment><![CDATA[Fix all suggestions automatically in Magento Admin Panel]]></comment>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                </field>
                 <field id="fix_automatically_in_cron" showInDefault="1" showInStore="0" showInWebsite="0" sortOrder="1" translate="label" type="select">
                     <label>Fix Automatically via Cron</label>
                     <comment><![CDATA[Fix all suggestions automatically via cron]]></comment>

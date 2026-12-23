@@ -53,11 +53,7 @@ class Config
      */
     public function fixAutomatically(): bool
     {
-        if ($this->cli->isCli()) {
-            return (bool)$this->getModuleConfig('fix_automatically_in_cron');
-        }
-
-        return (bool)$this->getModuleConfig('fix_automatically_in_backend');
+        return $this->cli->isCli() && (bool)$this->getModuleConfig('fix_automatically_in_cron');
     }
 
     /**

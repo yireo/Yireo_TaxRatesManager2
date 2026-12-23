@@ -13,7 +13,6 @@
     <default>
         <taxratesmanager>
             <settings>
-                <fix_automatically_in_backend>0</fix_automatically_in_backend>
                 <fix_automatically_in_cron>0</fix_automatically_in_cron>
                 <send_email>0</send_email>
                 <email/>

@@ -53,7 +53,6 @@ export async function configure(page: Page, theme: string): Promise<AdminUser> {
                 theme,
                 adminUser: {...adminUser, resources: ADMIN_RESOURCES},
                 config: {
-                    'taxratesmanager/settings/fix_automatically_in_backend': 0,
                     'taxratesmanager/settings/feed_source': 'tax_rates_eu.csv',
                     'taxratesmanager/settings/update_name': 0,
                     'taxratesmanager/settings/cache': 1,
