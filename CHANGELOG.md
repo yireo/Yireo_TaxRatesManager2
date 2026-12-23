@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 23 December 2026
+### Removed
+- BREAKING: Remove the Fix Automatically via Backend setting. Opening the admin tax-rate grid now only shows suggestions. Use Add or Fix to apply them manually, or enable automatic fixes via cron.
+
+### Fixed
+- Tax-rate settings and cron notification emails now honor store-scoped configuration, including store name and support sender name.
+
 ## [2.0.1] - 08 December 2026
 ### Fixed
 - Cron schedules with out-of-range values (e.g. "99 * * * *") were accepted, so the scheduled check silently never ran; they are now rejected on save
