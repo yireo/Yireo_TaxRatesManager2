@@ -24,6 +24,7 @@
         "psr/log": "^1 || ^2 || ^3"
     },
     "require-dev": {
+        "giorgiosironi/eris": "^1.0",
         "guzzlehttp/psr7": "^1.9 || ^2.4",
         "loki/magento2-functional-tests": "@dev",
         "phpunit/phpunit": "^9.0|^10.0",
